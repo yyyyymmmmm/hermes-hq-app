@@ -14,7 +14,7 @@ import UIKit
 
 @MainActor
 enum ProactivityBetaPage {
-    static let title = ProactivityBeta.pageLabel
+    static let title = String(localized: "Proactivity (Beta)")
 
     static func make(router: SettingsRouter, profile: String? = nil) -> UIViewController {
         let model = ProactivityBetaModel(services: router.services, initialProfile: profile)

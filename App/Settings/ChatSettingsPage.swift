@@ -43,7 +43,7 @@ enum ChatSettingsRows {
 }
 
 enum ChatSettingsPage {
-    static let title = "Chat"
+    static let title = String(localized: "Chat")
 
     static func make(model: SettingsRootModel, router: SettingsRouter, actions: SettingsFileActions, reveal: String? = nil) -> UIViewController {
         let page = SettingsPageController(title: title, ChatSettingsPageView(model: model, router: router, actions: actions, reveal: reveal))
