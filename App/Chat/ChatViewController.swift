@@ -266,17 +266,33 @@ final class ChatViewController: UIViewController, UITableViewDataSource, UITable
     private var topEdgeBottom: NSLayoutConstraint!
     /// [edge-fade-height] 24 in the iOS look on the iPhone (the fade there is the stand-in, at full strength until its
     /// last 26 pt); 30 under the system's edge (Desktop Look, Mac).
-    @MainActor static var topEdgeBelowShownStatus: CGFloat { DeviceWord.isMac || Theme.isDesktop ? dp(30) : 24 }
+    @MainActor static var topEdgeBelowShownStatus: CGFloat { topEdgeBelowShownStatus(hardTop: Theme.isDesktop) }
+    /// [openclaw-look] `hardTop`: the Desktop Look's hard band is drawn (not in the OpenClaw Look's chat, `ocLookChat`).
+    @MainActor static func topEdgeBelowShownStatus(hardTop: Bool) -> CGFloat { DeviceWord.isMac || hardTop ? dp(30) : 24 }
     /// [edge-fade-height] Owner 2026-11-17: "Our fade … from the top of the screen goes down too far" (Grok's is
     /// shorter). With no status showing the element ran on past the empty status row and 10 pt more, 28 pt under the
     /// bar, and the blur frosted the first message well below the pills. It ends at the bar's foot now.
     /// The Desktop Look's hard band keeps its old foot, 10 pt under the (empty) status row.
     /// The Mac keeps it too (its chat bar draws its own band, `updateTopBand`).
-    @MainActor static var topEdgeBelowStatus: CGFloat {
-        // [refine 2026-12-08] The Mac's iOS look ends its edge at the bar's foot as the iPhone does (`macSoftTop`).
-        if Theme.isDesktop { return 10 }
-        return -(ChatMetrics.statusLineHeight + ChatMetrics.statusPillTop) + topEdgeTail
+    @MainActor static var topEdgeBelowStatus: CGFloat { topEdgeBelowStatus(hardTop: Theme.isDesktop) }
+    @MainActor static func topEdgeBelowStatus(hardTop: Bool) -> CGFloat {
+        // [refine 2026-12-08] The Mac's iOS look uses a frosted sheet ending cleanly at the bar's foot (no 10 pt
+        // overhang below the bar).
+        if hardTop { return 10 }
+        let tail: CGFloat = DeviceWord.isMac ? 0 : topEdgeTail
+        return -(ChatMetrics.statusLineHeight + ChatMetrics.statusPillTop) + tail
     }
+    /// The chat is on an OpenClaw gateway.
+    private var isOpenClawChat: Bool { (session as? LiveChatSession)?.client.account.isOpenClaw == true }
+    /// [openclaw-look] Owner's Main chat mockup (chat.html, "Kept from HQ"): "The top of the chat fades softly under
+    /// the bar. No hard band." In the OpenClaw Look the iPhone's chat top is the iOS look's soft edge (`edgeStandIn`
+    /// kept, the system's edge off), not the Desktop Look's frosted band cut off on a hairline; its buttons stand on
+    /// discs (`applyChatLook`). Every other chat in the Desktop Look keeps the hard band; the Mac is untouched.
+    var ocLookChat: Bool { !DeviceWord.isMac && Theme.isDesktop && isOpenClawChat }
+    /// [openclaw-look] How far under the bar's foot the OpenClaw chat's page-coloured top fades out: the soft fade the
+    /// Main chat mockup asks for in place of the Desktop Look's hard band: chat.html's iPhone transcript mask,
+    /// `.tr{-webkit-mask-image:linear-gradient(#0000 0,#000 46px)}`, a 46 pt run from clear to whole.
+    static let ocTopEdgeTail: CGFloat = 46
     /// How far past the bar's foot the fade runs out (the system's ran ~30 pt).
     static let topEdgeTail: CGFloat = MacIdiom.pt(10)
     /// The chat has finished its first appearance (the stand-in's hand-over to the system's edge is due from then on).
@@ -1314,6 +1330,12 @@ final class ChatViewController: UIViewController, UITableViewDataSource, UITable
         let owner = botName.trimmingCharacters(in: .whitespaces)
         titleView.subtitle = titleOverride != nil || owner.isEmpty || owner == shownTitle.trimmingCharacters(in: .whitespaces) ? nil : owner
         if titleOverride == nil, let line = (session as? LiveChatSession)?.headerSubtitle { titleView.subtitle = line }   // [openclaw-from]
+        if let crumb = phoneCrumb() {   // [openclaw-chat] "otto" over "• Main"
+            titleView.title = crumb.bot
+            titleView.subtitle = crumb.chat
+            titleView.subtitleDot = crumb.dotColor
+            titleView.crumbPair = true
+        }
         titleView.onTap = onTitleTap
         syncTitleMenu()
         syncCrumb()   // [openclaw-chat]
@@ -2319,8 +2341,11 @@ final class ChatViewController: UIViewController, UITableViewDataSource, UITable
     /// inside the bar's own layout or constraint pass: a text-size change reaches the title view while
     /// `_UINavigationBarTitleControl` is updating its constraints, and pulling the view out of the bar at that moment
     /// makes UIKit activate a constraint against a view that is no longer in the bar (NSGenericException, the
-    /// Large <-> Extra Large crash). So: nothing happens when the size is unchanged, and a changed size is installed
-    /// on the next turn of the main run loop, once, however many callers asked.
+    /// Large <-> Extra Large crash). This also happens when a modal `UINavigationController` (such as a goal or task
+    /// sheet) or a cold-launch stack enters a window whose Dynamic Type category differs from off-window defaults:
+    /// the bar enters the window and lays out `_UINavigationBarTitleControl` while `viewIfLoaded?.window` is still
+    /// `nil`. So only size synchronously before the title view belongs to any bar or navigation controller; once in
+    /// one, reinstall on the next turn of the main run loop, once, however many callers asked.
     private func sizeTitle() {
         let size = titleView.intrinsicContentSize
         guard titleInBar else {
@@ -2330,11 +2355,9 @@ final class ChatViewController: UIViewController, UITableViewDataSource, UITable
             return
         }
         guard size != installedTitleSize else { return }
-        if viewIfLoaded?.window == nil {
+        if titleView.superview == nil, titleView.window == nil, navigationController == nil {
             installedTitleSize = size
             titleView.frame.size = size
-            takeTitleDown()
-            putTitleInBar()
             return
         }
         guard !titleReinstallQueued else { return }
@@ -2342,6 +2365,7 @@ final class ChatViewController: UIViewController, UITableViewDataSource, UITable
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             self.titleReinstallQueued = false
+            guard self.titleInBar else { return }
             let size = self.titleView.intrinsicContentSize
             guard size != self.installedTitleSize else { return }
             self.installedTitleSize = size
@@ -2860,7 +2884,16 @@ final class ChatViewController: UIViewController, UITableViewDataSource, UITable
         // [refine 2026-12-08] On the Mac the status capsule is its own opaque plate, so the edge never runs on past
         // it: it ends at the bar's foot whether a status shows or not.
         let macSoft = DeviceWord.isMac && !Theme.isDesktop
-        let edge = statusPill.text == nil || macSoft ? Self.topEdgeBelowStatus : Self.topEdgeBelowShownStatus
+        let hardTop = Theme.isDesktop && !ocLookChat   // [openclaw-look] the OpenClaw chat keeps the soft fade
+        var edge = statusPill.text == nil || macSoft ? Self.topEdgeBelowStatus(hardTop: hardTop) : Self.topEdgeBelowShownStatus(hardTop: hardTop)
+        // [openclaw-look] The OpenClaw chat's page-coloured top runs out over `ocTopEdgeTail` under the bar's foot
+        // (`ChatEdgeStandIn.pageBarTail`), or under the status capsule while one shows.
+        if ocLookChat {
+            edge += Self.ocTopEdgeTail - (statusPill.text == nil ? Self.topEdgeTail : Self.topEdgeBelowShownStatus(hardTop: false))
+        }
+        #if !targetEnvironment(macCatalyst)
+        edgeStandIn.pageBarTail = ocLookChat ? Self.ocTopEdgeTail : 0
+        #endif
         if let topEdgeBottom, topEdgeBottom.constant != edge { topEdgeBottom.constant = edge }
     }
 
@@ -2884,6 +2917,14 @@ final class ChatViewController: UIViewController, UITableViewDataSource, UITable
         var clear: UINavigationBarAppearance? = desktop ? ThemeChrome.solidBar() : nil
         #if !targetEnvironment(macCatalyst)
         updateMobileTopEdgeLook()
+        // [openclaw-look] The OpenClaw chat's ‹ and ⋯ on round discs in the bar's ink (chat.html's `.navbtn`), drawn
+        // only while the look is on (`OCLookBar.active`); its bar stays clear over the soft fade.
+        let round = isOpenClawChat
+        if OCLookBar.isRound(navigationItem) != round {
+            OCLookBar.setRound(navigationItem, round)
+            navigationController?.navigationBar.setNeedsLayout()
+        }
+        if let clear, ocLookChat { clear.titleTextAttributes[.foregroundColor] = OCLookBar.ink }
         #endif
         #if targetEnvironment(macCatalyst)
         // [mac-audit #5] Owner 2026-11-02: in the Desktop Look the chat's bar showed the list pane's band (and a
@@ -2892,9 +2933,11 @@ final class ChatViewController: UIViewController, UITableViewDataSource, UITable
         // after the host's first size change (nothing scrolls it, so nothing brings it back). The chat takes the list
         // pane's own bar instead (the look's frost, no hairline, `ListBarAppearance`), and that edge stays off.
         edgeHost.topEdgeEffect.isHidden = true   // [Mac AAA 2026-11-17] in both looks (see `viewDidLoad`'s still view)
-        // [refine 2026-12-08] The iOS look's see-through top: the iPhone's soft edge, kept for good (no system edge
-        // takes over here). The Desktop Look's frosted bar needs none.
-        edgeStandIn.hard = false
+        // [refine 2026-12-09] Match iOS's hard-line frosted backdrop (`hard = true`, `showsHairline = true`, unmasked
+        // `.systemThinMaterial` `nativeSheet`) so scrolling messages blur cleanly behind the bar with a crisp bottom
+        // edge. The Desktop Look's frosted nav bar needs none.
+        edgeStandIn.hard = true
+        edgeStandIn.showsHairline = true
         edgeStandIn.keeps = true
         edgeStandIn.isHidden = desktop
         view.setNeedsLayout()   // The transcript clip follows the header appearance.
@@ -2927,12 +2970,16 @@ final class ChatViewController: UIViewController, UITableViewDataSource, UITable
     /// its frosted bar): the hard edge, a frosted band cut off on a straight line, instead of the soft fade. The Native look
     /// keeps the soft fade ([chat-soft-edge]), except when a bot chat's extra-chats strip is active at the top — then
     /// the top banner becomes the same solid translucent sheet so the extra chats live cleanly inside it.
+    /// [openclaw-look] Never in the OpenClaw Look's chat, strip or not: its page-coloured top (`pageBarTail`) runs
+    /// whole down past the strip to the status row and fades out under it, so the chats strip stands on the page as
+    /// the bar does (the frosted `barSurface` band with its hairline was the band chat.html asks to lose).
     private var usesHardTopBanner: Bool {
-        Theme.isDesktop || (topAccessory as? SessionStripController)?.hasBanner == true
+        guard !ocLookChat else { return false }
+        return Theme.isDesktop || (topAccessory as? SessionStripController)?.hasBanner == true
     }
 
     private func updateMobileTopEdgeLook() {
-        let desktop = Theme.isDesktop
+        let desktop = Theme.isDesktop && !ocLookChat
         let hardTop = usesHardTopBanner
         let edgeStyle: UIScrollEdgeEffect.Style = desktop ? .hard : .soft
         if edgeHost.topEdgeEffect.style != edgeStyle { edgeHost.topEdgeEffect.style = edgeStyle }
@@ -3599,11 +3646,29 @@ final class ChatViewController: UIViewController, UITableViewDataSource, UITable
             modelBadge = nil
         }
         syncCrumb()   // [openclaw-chat]
+        // [openclaw-chat] The iPhone's and iPad's side of the Mac's breadcrumb (the Main chat mock-up, both looks): the
+        // bot's name over the chat's, "otto" over "• Main", or a side chat's own title. The model leaves the bar, as the
+        // mock-up draws it (no model on the iPhone): tapping the title opens the menu whose model card says and changes
+        // it. The Compact bar shows no model chip; the Classic bar's chip shows only while the box is open.
+        var title = shownTitle
+        var projectShown = projectSubtitle
+        var dot: UIColor?
+        if let crumb = phoneCrumb() {
+            title = crumb.bot
+            subtitle = crumb.chat
+            projectShown = nil
+            modelBadge = nil
+            dot = crumb.dotColor
+        }
         titleView.pullRequest = titleOverride == nil ? sessionPR : nil
-        if titleView.title != shownTitle || titleView.subtitle != subtitle || titleView.subtitleProject != projectSubtitle || titleView.subtitleModel != modelBadge {
-            let renamed = titleView.title != shownTitle
-            titleView.title = shownTitle
-            titleView.subtitleProject = projectSubtitle
+        if titleView.title != title || titleView.subtitle != subtitle || titleView.subtitleProject != projectShown
+            || titleView.subtitleModel != modelBadge || titleView.subtitleDot != dot
+            || titleView.crumbPair != (phoneCrumb() != nil) {
+            let renamed = titleView.title != title
+            titleView.title = title
+            titleView.subtitleProject = projectShown
+            titleView.subtitleDot = dot
+            titleView.crumbPair = phoneCrumb() != nil
             titleView.subtitle = subtitle
             titleView.subtitleModel = modelBadge
             sizeTitle()
@@ -3616,19 +3681,30 @@ final class ChatViewController: UIViewController, UITableViewDataSource, UITable
     /// then Main or the side chat's own title, the dot green while a turn runs, and who is in the chat while helpers
     /// work. A Hermes gateway's chat, a group room, a task's page and a title with words or a menu of its own keep the
     /// title as it was (nil), as do the iPhone and iPad.
+    private func openClawCrumb() -> ChatCrumb? {
+        guard let live = session as? LiveChatSession, live.client.account.isOpenClaw, titleOverride == nil, titleMenu == nil,
+              menus?.isTaskChat != true, !(session is ChatRoomSurface) else { return nil }
+        let main = live.isBotChat
+        let bot = live.botName.trimmingCharacters(in: .whitespaces)
+        let chat = main ? ChatCrumb.mainName : shownTitle.trimmingCharacters(in: .whitespaces)
+        guard !bot.isEmpty, !chat.isEmpty, main || bot != chat else { return nil }
+        return ChatCrumb(bot: bot, chat: chat, isMain: main, working: session.isRunning,
+                         helpers: (session as? ChatActivityProviding)?.activity.liveSubagents.count ?? 0)
+    }
+
+    /// [openclaw-chat] The breadcrumb's words for the iPhone's and iPad's two-line title; nil on the Mac (its bar draws
+    /// the breadcrumb itself) and wherever the Mac keeps the title as it was.
+    private func phoneCrumb() -> ChatCrumb? {
+        #if targetEnvironment(macCatalyst)
+        return nil
+        #else
+        return openClawCrumb()
+        #endif
+    }
+
     private func syncCrumb() {
         #if targetEnvironment(macCatalyst)
-        var crumb: ChatCrumb?
-        if let live = session as? LiveChatSession, live.client.account.isOpenClaw, titleOverride == nil, titleMenu == nil,
-           menus?.isTaskChat != true, !(session is ChatRoomSurface) {
-            let main = live.isBotChat
-            let bot = live.botName.trimmingCharacters(in: .whitespaces)
-            let chat = main ? ChatCrumb.mainName : shownTitle.trimmingCharacters(in: .whitespaces)
-            if !bot.isEmpty, !chat.isEmpty, main || bot != chat {
-                crumb = ChatCrumb(bot: bot, chat: chat, isMain: main, working: session.isRunning,
-                                  helpers: (session as? ChatActivityProviding)?.activity.liveSubagents.count ?? 0)
-            }
-        }
+        let crumb = openClawCrumb()
         if let crumb, crumb.helpers > 0, titleView.crumbFace == nil {
             let face = HeadView(side: dp(18))
             face.configure(raw: session.head, profile: session.profile)
@@ -6822,7 +6898,7 @@ final class ChatViewController: UIViewController, UITableViewDataSource, UITable
     }
 
     /// [Mac AAA 2026-11-17] Tours: the status capsule's words through its own path (nil: gone).
-    func debugStatus(_ text: String?) { statusPill.set(text) }
+    func debugStatus(_ text: String?) { statusPill.set(text); updateTopEdgeReach() }
 
     /// [Mac AAA 2026-11-17] Tours: the Search Earlier pill in a state, as at the top of what is loaded.
     func debugEarlier(_ state: ChatEarlierPill.State) {

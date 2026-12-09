@@ -411,6 +411,27 @@ final class ChatTitleView: UIView {
             onSizeChange?()
         }
     }
+    /// [openclaw-chat] A small dot before the subtitle: the iPhone's "otto" over "• Main" (Main's blue, green while a
+    /// turn runs). Nil draws no dot.
+    var subtitleDot: UIColor? {
+        didSet {
+            guard subtitleDot != oldValue else { return }
+            updateSubtitle()
+            invalidateIntrinsicContentSize()
+            setNeedsLayout()
+        }
+    }
+    /// [openclaw-chat] The title is the bot over its chat ("otto" over "• Main" or a side chat's name): the tight pair
+    /// the model line uses, with or without the dot.
+    var crumbPair = false {
+        didSet {
+            guard crumbPair != oldValue else { return }
+            updateFont()
+            updateSubtitle()
+            invalidateIntrinsicContentSize()
+            setNeedsLayout()
+        }
+    }
     /// [openclaw-chat] The breadcrumb is one line: it says the bot itself, and its dot says a turn runs.
     private var hasSubtitle: Bool { crumb == nil && (subtitle != nil || subtitleProject != nil || subtitleModel != nil) }
     /// The rendered subtitle text (tests).
@@ -428,13 +449,26 @@ final class ChatTitleView: UIView {
             subtitleLabel.text = nil
             return
         }
-        guard let font = subtitleLabel.font, subtitleProject != nil || subtitleModel != nil else {
+        guard let font = subtitleLabel.font, subtitleProject != nil || subtitleModel != nil || subtitleDot != nil else {
             subtitleLabel.attributedText = nil
             subtitleLabel.text = subtitle
             return
         }
         let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: ChatPalette.label2]
         let out = NSMutableAttributedString()
+        if let dot = subtitleDot {
+            // The mock-up's 6 pt dot beside 11 pt words: the dot keeps that ratio to the line's size.
+            let side = max(dp(5), (font.pointSize * 6 / 11).rounded())
+            let color = dot.resolvedColor(with: traitCollection)
+            let image = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
+                color.setFill()
+                UIBezierPath(ovalIn: CGRect(x: 0, y: 0, width: side, height: side)).fill()
+            }
+            let attachment = NSTextAttachment(image: image)
+            attachment.bounds = CGRect(x: 0, y: ((font.capHeight - side) / 2).rounded(), width: side, height: side)
+            out.append(NSAttributedString(attachment: attachment))
+            out.append(NSAttributedString(string: "\u{2005}", attributes: attrs))
+        }
         if let project = subtitleProject {
             if let emoji = project.emoji, !emoji.isEmpty {
                 out.append(NSAttributedString(string: emoji + "\u{2009}", attributes: attrs))
@@ -447,7 +481,7 @@ final class ChatTitleView: UIView {
             out.append(NSAttributedString(string: project.name, attributes: attrs))
         }
         if let subtitle, !subtitle.isEmpty {
-            if out.length > 0 { out.append(NSAttributedString(string: " · ", attributes: attrs)) }
+            if out.length > 0, subtitleProject != nil { out.append(NSAttributedString(string: " · ", attributes: attrs)) }
             out.append(NSAttributedString(string: subtitle, attributes: attrs))
         }
         if let model = subtitleModel, !model.name.isEmpty {
@@ -715,7 +749,7 @@ final class ChatTitleView: UIView {
             view.onSizeChange?()
         }
         registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeGenerationTrait.self]) { (view: ChatTitleView, _) in
-            if view.subtitleProject != nil || view.subtitleModel != nil { view.updateSubtitle() }
+            if view.subtitleProject != nil || view.subtitleModel != nil || view.subtitleDot != nil { view.updateSubtitle() }
         }
     }
 
@@ -778,11 +812,15 @@ final class ChatTitleView: UIView {
         // scaled for UI Scale a second time, and with the name over it the pair outgrew the 44 pt glass from about
         // 125 %: the bot's line hung under the pill. With a subtitle both shrink together until they fit; 17 + 13 at
         // 100 % already does.
-        let subStyle: UIFont.TextStyle = subtitleModel != nil ? .caption1 : .footnote
-        var sub = min(HQFont.preferred(subStyle, compatibleWith: traitCollection).pointSize, (subtitleModel != nil ? 16 : 18) * grow)
-        if subtitleModel != nil, !DeviceWord.isMac {
+        // [openclaw-chat] The iPhone's "otto" over "• Main" takes the model line's tight pair too (the mock-up's 15 + 11).
+        let tight = subtitleModel != nil || crumbPair
+        let subStyle: UIFont.TextStyle = tight ? .caption1 : .footnote
+        var sub = min(HQFont.preferred(subStyle, compatibleWith: traitCollection).pointSize, (tight ? 16 : 18) * grow)
+        if tight, !DeviceWord.isMac {
             size = min(size, 15 * grow)   // tight, airy 2-line hierarchy inside the 44 pt full capsule
         }
+        // [openclaw-chat] The chat's name is a clear step under the bot's, the mock-up's 11 to 15.
+        if crumbPair { sub = min(sub, size * 11 / 15) }
         if hasSubtitle {
             let room: CGFloat = Self.rowHeight - 4, lines = (size + sub) * 1.2
             if lines > room { size *= room / lines; sub *= room / lines }
@@ -790,7 +828,7 @@ final class ChatTitleView: UIView {
         nameLabel.font = HQFont.face(ofSize: size, weight: .medium)
         subtitleLabel.font = HQFont.face(ofSize: sub, weight: .regular)
         if muted || pullRequest != nil || (menu != nil && showsMenuChevron) || crumb != nil { setName() }
-        if subtitleProject != nil || subtitleModel != nil { updateSubtitle() }
+        if subtitleProject != nil || subtitleModel != nil || subtitleDot != nil { updateSubtitle() }
         who.updateFont()
         invalidateIntrinsicContentSize()
     }
@@ -1464,6 +1502,14 @@ final class ChatEdgeStandIn: UIView {
         didSet { if hard != oldValue { updateColors() } }
     }
 
+    /// [openclaw-look] The OpenClaw Look's chat top (the Main chat mockup, chat.html: the bar stands on the page's own
+    /// colour, the conversation and the contour lines start under it, "the top of the chat fades softly under the bar.
+    /// No hard band"): the page colour whole down to the bar's foot, then run out to nothing over the last `tail` points.
+    /// Zero: off (the iOS look's see-through fade).
+    var pageBarTail: CGFloat = 0 {
+        didSet { if pageBarTail != oldValue { updateColors(); setNeedsLayout() } }
+    }
+
     /// Draws a whisper bottom hairline at the foot of the hard translucent sheet (used in Native mode when the
     /// extra-chats banner owns the header edge).
     var showsHairline = false {
@@ -1525,11 +1571,19 @@ final class ChatEdgeStandIn: UIView {
         // point is … a blur that fades away". Kept, it is the blur alone on a picture and a light veil of the page
         // colour over it otherwise (the clock stays readable); the conversation and the picture show through it.
         let veil: CGFloat = picture.showsOwnPicture ? 0 : 1
-        // [refine 2026-12-08] The Mac's bar holds a plain title (no glass pills round it as on the iPhone), so its
-        // veil is firmer behind the title and still runs out to nothing at the bar's foot.
+        if pageBarTail > 0 {
+            // [openclaw-look] Whole under the clock and the bar (the mockup's nav is the page), soft under its foot.
+            // No blur: its material's own tint outlived the wash in the tail, a lighter strip under the bar's foot.
+            blur.isHidden = true
+            wash.colors = [page.cgColor, page.cgColor, page.withAlphaComponent(0).cgColor]
+            placeStops()
+            #if DEBUG
+            accessibilityValue = solid ? "opaque=1" : "opaque=0"
+            #endif
+            return
+        }
         wash.colors = solid
             ? [page.cgColor, page.cgColor, page.withAlphaComponent(0).cgColor]
-            : keeps && DeviceWord.isMac ? [page.withAlphaComponent(max(0.72 * veil, 0.3)).cgColor, page.withAlphaComponent(max(0.6 * veil, 0.2)).cgColor, page.withAlphaComponent(0).cgColor]
             : keeps ? [page.withAlphaComponent(0.5 * veil).cgColor, page.withAlphaComponent(0.25 * veil).cgColor, page.withAlphaComponent(0).cgColor]
             : [page.withAlphaComponent(0.92).cgColor, page.withAlphaComponent(0.56).cgColor, page.withAlphaComponent(0).cgColor]
         placeStops()
@@ -1560,13 +1614,15 @@ final class ChatEdgeStandIn: UIView {
     private func placeStops() {
         guard !hard else { return }
         let solid = HQAccessibility.reduceTransparency
-        if keeps, bounds.height > 0 {
-            // [refine 2026-12-08] The Mac has no clock to hold the blur behind: whole over the title, thinning from
-            // 60 % of the way down.
-            let whole = DeviceWord.isMac ? bounds.height * 0.6 : min((window?.safeAreaInsets.top ?? 0) * 0.75, bounds.height * 0.5)
+        if pageBarTail > 0, bounds.height > 0 {
+            let foot = NSNumber(value: Double(max(0, (bounds.height - pageBarTail) / bounds.height)))
+            blurMask.locations = [0, foot, 1]
+            wash.locations = [0, foot, 1]
+        } else if keeps, bounds.height > 0 {
+            let whole = min((window?.safeAreaInsets.top ?? 0) * 0.75, bounds.height * 0.5)
             let hold = NSNumber(value: Double(solid ? max(0, (bounds.height - Self.keptRun) / bounds.height) : whole / bounds.height))
             blurMask.locations = [0, hold, 1]
-            wash.locations = [0, solid ? hold : DeviceWord.isMac ? 0.6 : 0.5, 1]
+            wash.locations = [0, solid ? hold : 0.5, 1]
         } else {
             blurMask.locations = [0, 0.55, 1]
             wash.locations = solid ? [0, 0.8, 1] : [0, 0.45, 1]
