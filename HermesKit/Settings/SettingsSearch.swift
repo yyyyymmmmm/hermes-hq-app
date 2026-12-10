@@ -74,7 +74,7 @@ nonisolated enum SettingsSearch {
     static let sendWhileBusyLabel = "Send While Replying"   // [send-while-busy]
     static let composerStyleLabel = "Message Bar"           // [compact-composer]
     static let openLinksInLabel = "Open Links In"   // [links-browser]
-    static let sessionsPageTitle = "Archiving & Project Folder"   // UX study 2026-10-21 #117: the page's two sections
+    static let sessionsPageTitle = String(localized: "Archiving & Project Folder")   // UX study 2026-10-21 #117: the page's two sections
     static let markLabel = "Mark a Slow Moment"
     static let liveActivitiesLabel = "Show Progress on Lock Screen"   // [live]
     static let groupLiveActivitiesLabel = "Group Into One Card"       // [live-grouped]

@@ -755,7 +755,7 @@ struct ProactivityBetaView: View {
                 valueTint: (morningOverlap || middayOverlap) && !observeOnly ? Color.hqOrange : nil
             ) {
                 Haptics.play(.light)
-                router.push("Quiet Hours", ProactivityQuietHoursPage(model: model))
+                router.push(String(localized: "Quiet Hours"), ProactivityQuietHoursPage(model: model))
             }
             .accessibilityIdentifier("proactivity.quiet-hours-row")
         } header: {
@@ -839,7 +839,7 @@ struct ProactivityBetaView: View {
             valueTint: morningOverlap ? Color.hqOrange : nil
         ) {
             Haptics.play(.light)
-            router.push("Morning Check-In", ProactivityMorningPage(model: model))
+            router.push(String(localized: "Morning Check-In"), ProactivityMorningPage(model: model))
         }
         .accessibilityIdentifier("proactivity.morning-row")
 
@@ -850,7 +850,7 @@ struct ProactivityBetaView: View {
             valueTint: middayOverlap ? Color.hqOrange : nil
         ) {
             Haptics.play(.light)
-            router.push("Midday Check-In", ProactivityMiddayPage(model: model))
+            router.push(String(localized: "Midday Check-In"), ProactivityMiddayPage(model: model))
         }
         .accessibilityIdentifier("proactivity.midday-row")
 
@@ -862,7 +862,7 @@ struct ProactivityBetaView: View {
                 value: "Off"
             ) {
                 Haptics.play(.light)
-                router.push("What It May Read", ProactivitySourcesPage(model: model))
+                router.push(String(localized: "What It May Read"), ProactivitySourcesPage(model: model))
             }
             .accessibilityIdentifier("proactivity.daytime-looks")
         } else {
@@ -890,7 +890,7 @@ struct ProactivityBetaView: View {
                 value: ProactivityBeta.modeShortWords(status.autonomyMode)
             ) {
                 Haptics.play(.light)
-                router.push("How It Speaks Up", ProactivityBehaviorPage(model: model))
+                router.push(String(localized: "How It Speaks Up"), ProactivityBehaviorPage(model: model))
             }
             .accessibilityIdentifier("proactivity.behavior-row")
 
@@ -901,7 +901,7 @@ struct ProactivityBetaView: View {
                     value: ProactivityBeta.placeWords(status.findsGoTo, botName: model.botName)
                 ) {
                     Haptics.play(.light)
-                    router.push("Where It Tells You", ProactivityDeliveryPage(model: model))
+                    router.push(String(localized: "Where It Tells You"), ProactivityDeliveryPage(model: model))
                 }
                 .accessibilityIdentifier("proactivity.delivery-row")
             }
@@ -956,7 +956,7 @@ struct ProactivityBetaView: View {
                     value: ProactivityBeta.sourcesSummary(status, isMainBot: model.isMainBot)
                 ) {
                     Haptics.play(.light)
-                    router.push("What It May Read", ProactivitySourcesPage(model: model))
+                    router.push(String(localized: "What It May Read"), ProactivitySourcesPage(model: model))
                 }
                 .accessibilityIdentifier("proactivity.sources-row")
             }
@@ -968,7 +968,7 @@ struct ProactivityBetaView: View {
                     subtitle: ProactivityBeta.guidanceSubtitle(status, botName: model.botName)
                 ) {
                     Haptics.play(.light)
-                    router.push("Watch For & Leave Alone", ProactivityGuidancePage(model: model))
+                    router.push(String(localized: "Watch For & Leave Alone"), ProactivityGuidancePage(model: model))
                 }
                 .accessibilityIdentifier("proactivity.guidance-row")
             }

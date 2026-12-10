@@ -181,7 +181,7 @@ final class NotificationsSettingsController: UIHostingController<HQScaledRoot<No
         let model = NotificationsSettingsModel(app: app)
         self.model = model
         super.init(rootView: HQScaledRoot(NotificationsSettingsView(model: model)))
-        title = "Notifications"
+        title = String(localized: "Notifications")
         navigationItem.largeTitleDisplayMode = .never
         model.host = self
     }
@@ -223,7 +223,7 @@ struct NotificationsSettingsView: View {
 
     /// Enable Notifications: live, or (system notifications off) held with a line saying it isn't in effect.
     private var enabledSwitch: some View {
-        SwitchRow(title: "Enable Notifications",
+        SwitchRow(title: String(localized: "Enable Notifications"),
                   subtitle: model.denied ? "Not in effect until notifications are allowed in \(DeviceWord.settingsApp)." : nil,
                   isOn: Binding(get: { model.prefs.enabled }, set: { model.setEnabled($0) }),
                   disabled: model.denied)

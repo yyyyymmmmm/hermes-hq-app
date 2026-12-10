@@ -123,7 +123,7 @@ struct ChatSections: View {
                 })
                 if DeviceWord.isMac {
                     HStack(alignment: .firstTextBaseline, spacing: dp(12)) {
-                        SettingsRowLabel(title: "File Changes", systemImage: "doc.badge.ellipsis", subtitle: ChatRowNotes.showFileChanges)
+                        SettingsRowLabel(title: String(localized: "File Changes"), systemImage: "doc.badge.ellipsis", subtitle: ChatRowNotes.showFileChanges)
                         Spacer(minLength: 16)
                         MacPopUp(label: "File Changes", selection: fileChanges, options: FileChangesLook.allCases) { $0.title }
                             .accessibilityIdentifier("settings.show-file-changes")
@@ -131,7 +131,7 @@ struct ChatSections: View {
                     }
                     .revealRow(ChatSettingsRows.showFileChanges, revealed)
                 } else {
-                    SettingsMenuRowFace(label: SettingsRowLabel(title: "File Changes", systemImage: "doc.badge.ellipsis"),
+                    SettingsMenuRowFace(label: SettingsRowLabel(title: String(localized: "File Changes"), systemImage: "doc.badge.ellipsis"),
                                         value: model.fileChanges.title)
                     .overlay {
                         Menu {
@@ -151,7 +151,7 @@ struct ChatSections: View {
                     model.messageReactions = on
                     MessageReactionsPref.isOn = on
                 })) {
-                    SettingsRowLabel(title: "Message Reactions", systemImage: "face.smiling", subtitle: notes ? ChatRowNotes.messageReactions : nil)
+                    SettingsRowLabel(title: String(localized: "Message Reactions"), systemImage: "face.smiling", subtitle: notes ? ChatRowNotes.messageReactions : nil)
                 }
                 .accessibilityIdentifier("settings.message-reactions")
                 .revealRow(ChatSettingsRows.messageReactions, revealed)
@@ -217,7 +217,7 @@ struct ChatSections: View {
                 model.sessionStrip = on
                 SessionStripPref.isOn = on
             })) {
-                SettingsRowLabel(title: "Other Chats at the Top", systemImage: "capsule")
+                SettingsRowLabel(title: String(localized: "Other Chats at the Top"), systemImage: "capsule")
             }
             .accessibilityIdentifier("settings.session-strip")
             .revealRow(ChatSettingsRows.sessionStrip, revealed)
@@ -301,7 +301,7 @@ struct ChatSections: View {
                     model.newChatAsksProject = on
                     NewChatProjectChoice.isOn = on
                 })) {
-                    SettingsRowLabel(title: "New Chat Asks for a Project", systemImage: "folder", subtitle: notes ? ChatRowNotes.newChatAsksProject : nil)
+                    SettingsRowLabel(title: String(localized: "New Chat Asks for a Project"), systemImage: "folder", subtitle: notes ? ChatRowNotes.newChatAsksProject : nil)
                 }
                 .accessibilityIdentifier("settings.new-chat-asks-project")
                 .revealRow(ChatSettingsRows.newChatAsksProject, revealed)
@@ -310,7 +310,7 @@ struct ChatSections: View {
             if model.configStore == nil {
                 if DeviceWord.isMac {
                     HStack(spacing: dp(12)) {
-                        SettingsRowLabel(title: "Largest Attachment", systemImage: "paperclip")
+                        SettingsRowLabel(title: String(localized: "Largest Attachment"), systemImage: "paperclip")
                         Spacer(minLength: 16)
                         MacIntField(value: Binding(get: { model.attachmentLimit }, set: { value in
                             AttachmentLimit.megabytes = value
@@ -321,8 +321,8 @@ struct ChatSections: View {
                     .accessibilityIdentifier("settings.attachment-limit")
                     .revealRow(ChatSettingsRows.attachmentLimit, revealed)
                 } else {
-                    NavRow(title: "Largest Attachment", systemImage: "paperclip", value: "\(model.attachmentLimit) MB") {
-                        router.push("Largest Attachment", AttachmentLimitPage { model.attachmentLimit = $0 })
+                    NavRow(title: String(localized: "Largest Attachment"), systemImage: "paperclip", value: "\(model.attachmentLimit) MB") {
+                        router.push(String(localized: "Largest Attachment"), AttachmentLimitPage { model.attachmentLimit = $0 })
                     }
                     .accessibilityIdentifier("settings.attachment-limit")
                     .revealRow(ChatSettingsRows.attachmentLimit, revealed)
@@ -375,7 +375,7 @@ struct ChatSections: View {
                         Text(model.shortcutDefaultBotTitle(id)).tag(id)
                     }
                 } label: {
-                    SettingsRowLabel(title: "Side Button Bot", systemImage: "button.programmable",
+                    SettingsRowLabel(title: String(localized: "Side Button Bot"), systemImage: "button.programmable",
                                      subtitle: notes ? "Default bot for Action Button and Shortcuts. Ask Every Time keeps the picker." : nil)
                 }
                 .accessibilityIdentifier("settings.shortcut-default-bot")
@@ -430,7 +430,7 @@ struct ChatSections: View {
                 model.waitForModels = on
                 ModelPrefs.waitForModels = on
             })) {
-                SettingsRowLabel(title: "Favorites Wait for Models", systemImage: "star.slash")
+                SettingsRowLabel(title: String(localized: "Favorites Wait for Models"), systemImage: "star.slash")
             }
             .accessibilityIdentifier("settings.wait-for-models")
             .revealRow(ChatSettingsRows.waitForModels, revealed)
@@ -438,7 +438,7 @@ struct ChatSections: View {
             if !model.isOpenClaw {
                 HStack(alignment: .firstTextBaseline, spacing: dp(12)) {
                     SettingsRowLabel(
-                        title: "Sync with Hermes Desktop",
+                        title: String(localized: "Sync with Hermes Desktop"),
                         systemImage: "arrow.triangle.2.circlepath",
                         subtitle: model.desktopSyncFolder.map {
                             "Syncing model lists and favorites with \($0) (and to your other HQ devices)."
