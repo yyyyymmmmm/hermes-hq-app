@@ -70,7 +70,7 @@ final class ModelChip: UIControl {
         addSubview(label)
         isAccessibilityElement = true
         accessibilityTraits = .button
-        accessibilityLabel = "Model"
+        accessibilityLabel = String(localized: "Model")
         accessibilityIdentifier = "composer.model"
         showsLargeContentViewer = true
         addInteraction(UILargeContentViewerInteraction())

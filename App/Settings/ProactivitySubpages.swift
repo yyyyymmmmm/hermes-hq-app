@@ -228,7 +228,7 @@ struct ProactivityMorningPage: View {
                     let clash = ProactivityBeta.isInQuietHours(status.checkinTime, quietStart: status.quietStart, quietEnd: status.quietEnd)
                     Section {
                         ProactivityChoiceRow(
-                            label: "Time",
+                            label: String(localized: "Time"),
                             symbol: "clock",
                             id: "proactivity.checkin-time",
                             selection: status.checkinTime,
@@ -325,7 +325,7 @@ struct ProactivityMiddayPage: View {
                     let clash = ProactivityBeta.isInQuietHours(status.middayTime, quietStart: status.quietStart, quietEnd: status.quietEnd)
                     Section {
                         ProactivityChoiceRow(
-                            label: "Time",
+                            label: String(localized: "Time"),
                             symbol: "clock",
                             id: "proactivity.midday-time",
                             selection: status.middayTime,

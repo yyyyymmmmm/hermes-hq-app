@@ -1094,7 +1094,7 @@ private struct ProactivityHeaderRow: View {
                 model.selectProfile(next)
             })
             if DeviceWord.isMac {
-                MacPopUp(label: "Bot", selection: selection, options: model.botChoices.map(\.id)) { id in
+                MacPopUp(label: String(localized: "Bot"), selection: selection, options: model.botChoices.map(\.id)) { id in
                     model.botChoices.first { $0.id == id }?.name ?? DisplayName.title(id)
                 }
                 .accessibilityIdentifier("proactivity.bot-picker")
@@ -1120,7 +1120,7 @@ private struct ProactivityHeaderRow: View {
                 .menuStyle(.button)
                 .buttonStyle(.plain)
                 .fixedSize(horizontal: true, vertical: false)
-                .accessibilityLabel("Bot")
+                .accessibilityLabel(String(localized: "Bot"))
                 .accessibilityValue(model.botName)
                 .accessibilityIdentifier("proactivity.bot-picker")
             }
@@ -1157,7 +1157,7 @@ private struct ProactivityMetricsStrip: View {
                 HStack(spacing: 0) {
                     metricColumn(
                         value: waitingWords,
-                        label: "Waiting",
+                        label: String(localized: "Waiting"),
                         valueColor: status.waiting > 0 ? .hqOrange : .hqLabel,
                         spokenLabel: "Waiting on You",
                         spokenValue: status.waiting == 0 ? "None" : "\(status.waiting)",

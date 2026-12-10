@@ -91,7 +91,7 @@ final class MermaidCardView: UIView, UIContextMenuInteractionDelegate {
         let sameDiagram = self.diagram?.source == diagram.source
         self.diagram = diagram
         titleLabel.text = "Mermaid · \(diagram.kindLabel)"
-        tapControl.accessibilityLabel = "Open \(diagram.kindLabel)"
+        tapControl.accessibilityLabel = String(localized: "Open \(diagram.kindLabel)")
         let w = size.width
         let h = size.height
         header.frame = CGRect(x: 0, y: 0, width: w, height: Self.headerHeight)

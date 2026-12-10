@@ -189,7 +189,7 @@ final class TileUpdates {
                          onOpenJob: ((CronJob) -> Void)?,
                          redraw: @escaping () -> Void) -> UIMenuElement {
         guard known else {
-            let unread = UIAction(title: "Couldn’t Read Updates", subtitle: "Can’t reach your gateway", image: UIImage(systemName: "clock"),
+            let unread = UIAction(title: String(localized: "Couldn’t Read Updates"), subtitle: String(localized: "Can’t reach your gateway"), image: UIImage(systemName: "clock"),
                                   attributes: .disabled) { _ in }
             unread.accessibilityIdentifier = "tile.updates.unread"
             return UIMenu(options: .displayInline, children: [unread])
@@ -204,12 +204,12 @@ final class TileUpdates {
                     action.accessibilityIdentifier = "tile.updates.attach-\(frequency.minutes)"
                     return action
                 }
-                let attach = UIMenu(title: "Keep Updated…", subtitle: "Ask \(botName) to schedule refreshes",
+                let attach = UIMenu(title: String(localized: "Keep Updated…"), subtitle: "Ask \(botName) to schedule refreshes",
                                     image: UIImage(systemName: "clock.badge.plus"), children: choices)
                 attach.accessibilityIdentifier = "tile.updates.attach"
                 return UIMenu(options: .displayInline, children: [attach])
             }
-            let none = UIAction(title: "Not Kept Updated", subtitle: "No job rewrites this tile", image: UIImage(systemName: "clock"),
+            let none = UIAction(title: String(localized: "Not Kept Updated"), subtitle: String(localized: "No job rewrites this tile"), image: UIImage(systemName: "clock"),
                                 attributes: .disabled) { _ in }
             none.accessibilityIdentifier = "tile.updates.none"
             return UIMenu(options: .displayInline, children: [none])
@@ -229,7 +229,7 @@ final class TileUpdates {
             // Its own time ("weekdays at 9"): shown, ticked, and kept until another is chosen.
             choices.insert(UIAction(title: TileJobs.howOften(job).capitalizedFirst, state: .on) { _ in }, at: 0)
         }
-        let often = UIMenu(title: "How Often", options: [.displayInline, .singleSelection], children: choices)
+        let often = UIMenu(title: String(localized: "How Often"), options: [.displayInline, .singleSelection], children: choices)
         let paused = TileJobs.isPaused(job)
         let isFailed: Bool
         let failureReason: String?
@@ -251,7 +251,7 @@ final class TileUpdates {
         // What runs it (a choice, [tile-models]) and, after a failed run, why it failed + one-tap recovery actions.
         var about: [UIMenuElement] = []
         if TileModels.isScriptOnly(job) {
-            let model = UIAction(title: TileJobs.modelWords(job, botName: botName, botModel: models.botModel), subtitle: "Updates this tile",
+            let model = UIAction(title: TileJobs.modelWords(job, botName: botName, botModel: models.botModel), subtitle: String(localized: "Updates this tile"),
                                  image: UIImage(systemName: "terminal"), attributes: .disabled) { _ in }
             model.accessibilityIdentifier = "tile.updates.model"
             about.append(model)
@@ -260,7 +260,7 @@ final class TileUpdates {
                                    writable: writable))
         }
         if isFailed {
-            let failed = UIAction(title: "Last Update Failed", subtitle: failureReason.map { String($0.prefix(120)) },
+            let failed = UIAction(title: String(localized: "Last Update Failed"), subtitle: failureReason.map { String($0.prefix(120)) },
                                   image: UIImage(systemName: "exclamationmark.triangle"), attributes: .disabled) { _ in }
             failed.accessibilityIdentifier = "tile.updates.failed"
             about.append(failed)
@@ -272,14 +272,14 @@ final class TileUpdates {
                 about.append(fix)
             }
             if let onOpenJob {
-                let viewRun = UIAction(title: "View Last Run", image: UIImage(systemName: "doc.text.magnifyingglass")) { _ in
+                let viewRun = UIAction(title: String(localized: "View Last Run"), image: UIImage(systemName: "doc.text.magnifyingglass")) { _ in
                     onOpenJob(job)
                 }
                 viewRun.accessibilityIdentifier = "tile.updates.view-run"
                 about.append(viewRun)
             }
         } else if let onOpenJob {
-            let viewJob = UIAction(title: "View Job", image: UIImage(systemName: "clock.badge.checkmark")) { _ in
+            let viewJob = UIAction(title: String(localized: "View Job"), image: UIImage(systemName: "clock.badge.checkmark")) { _ in
                 onOpenJob(job)
             }
             viewJob.accessibilityIdentifier = "tile.updates.view-job"
@@ -290,7 +290,7 @@ final class TileUpdates {
         // [tile-models] The model by name beside how often ("Updated 5 min ago · hourly · GPT-6.2 Astra").
         let subtitle = TileModels.updatesSubtitle(job, botModel: models.botModel)
         if inline { return UIMenu(title: subtitle, options: .displayInline, children: children) }
-        let menu = UIMenu(title: "Updates", subtitle: subtitle, image: UIImage(systemName: "clock.arrow.circlepath"),
+        let menu = UIMenu(title: String(localized: "Updates"), subtitle: subtitle, image: UIImage(systemName: "clock.arrow.circlepath"),
                           children: children)
         menu.accessibilityIdentifier = "tile.updates"
         return menu
@@ -314,7 +314,7 @@ final class TileUpdates {
             action.accessibilityIdentifier = "tile.model.option.\(pick.model)"
             return action
         }
-        let other = UIAction(title: "Other Model…", image: UIImage(systemName: "ellipsis.circle")) { [weak self, weak host] _ in
+        let other = UIAction(title: String(localized: "Other Model…"), image: UIImage(systemName: "ellipsis.circle")) { [weak self, weak host] _ in
             guard let host, let client else { return }
             TileModelSync.openChooser(profile: pin.profile, botName: botName, current: models.override, client: client, from: host) {
                 [weak self, weak host] pick in
@@ -328,7 +328,7 @@ final class TileUpdates {
         if !writable {
             for case let action as UIAction in [useDefault, other] + picks { action.attributes = .disabled }
         }
-        let menu = UIMenu(title: "Model", subtitle: TileModels.modelSubtitle(job, botName: botName, botModel: models.botModel),
+        let menu = UIMenu(title: String(localized: "Model"), subtitle: TileModels.modelSubtitle(job, botName: botName, botModel: models.botModel),
                           image: UIImage(systemName: "cpu"), children: children)
         menu.accessibilityIdentifier = "tile.updates.model"
         return menu
@@ -503,11 +503,11 @@ final class TileUpdates {
 
     /// Rename…: the tile's own name (empty goes back to the page's).
     static func renameAction(_ pin: ArtifactPin, pins: ArtifactPins, from host: UIViewController) -> UIAction {
-        let action = UIAction(title: "Rename…", image: UIImage(systemName: "pencil")) { [weak host, weak pins] _ in
+        let action = UIAction(title: String(localized: "Rename…"), image: UIImage(systemName: "pencil")) { [weak host, weak pins] _ in
             guard let host, let pins else { return }
             // Audit 863 (08b-12): the words for what the tile is (a picture, a file or a link has no page).
             let own = pin.isPage ? "page’s" : pin.kind == .image ? "picture’s" : pin.kind == .link ? "link’s" : "file’s"
-            let alert = UIAlertController(title: "Rename Tile", message: "Leave it empty to use the \(own) own name.", preferredStyle: .alert)
+            let alert = UIAlertController(title: String(localized: "Rename Tile"), message: "Leave it empty to use the \(own) own name.", preferredStyle: .alert)
             // Mac polish #45: its name as the tiles show it ("Index.md" beside another "Index"), and that name typed
             // back is no rename either.
             let automatic = pin.namedByFile ? pins.name(pin) : pin.automaticName

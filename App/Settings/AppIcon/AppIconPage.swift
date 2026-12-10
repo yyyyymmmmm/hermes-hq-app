@@ -17,21 +17,23 @@ struct AppIconPage: View {
 
     var body: some View {
         List { Group {
-            Section {
-                HQSegmentedPicker("Look", options: AppIconLook.allCases.map { (title: $0.title, value: $0) },
-                                  selection: Binding(get: { look }, set: { new in pickLook(new) }), ticks: false)   // `pick` ticks
-                    .accessibilityIdentifier("app-icon.look")
-            } header: { HQSectionLabel {
-                Text("Look")
-            } } footer: {
-                HQSectionFooter {
-                    Text(lookFooter)
+            if AppIcons.availableLooks.count > 1 {
+                Section {
+                    HQSegmentedPicker("Look", options: AppIcons.availableLooks.map { (title: $0.title, value: $0) },
+                                      selection: Binding(get: { look }, set: { new in pickLook(new) }), ticks: false)   // `pick` ticks
+                        .accessibilityIdentifier("app-icon.look")
+                } header: { HQSectionLabel {
+                    Text("Look")
+                } } footer: {
+                    HQSectionFooter {
+                        Text(lookFooter)
+                    }
                 }
             }
             Section {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: iconSide + 18, maximum: iconSide + 40), spacing: dp(12), alignment: .top)],
                           alignment: .center, spacing: dp(20)) {
-                    ForEach(AppIconChoice.all) { choice in
+                    ForEach(AppIcons.choices(for: look)) { choice in
                         tile(choice)
                     }
                 }
@@ -104,7 +106,10 @@ struct AppIconPage: View {
     }
 
     private func pickLook(_ new: AppIconLook) {
-        Task { await pick(current, look: new) }
+        Task {
+            guard let choice = AppIcons.choices(for: new).first(where: { $0 == current }) ?? AppIcons.choices(for: new).first else { return }
+            await pick(choice, look: new)
+        }
     }
 
     /// The tick and the look move at once: iOS answers only after its own alert is dismissed. A refusal puts them back.

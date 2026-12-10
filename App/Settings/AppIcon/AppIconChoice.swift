@@ -132,10 +132,38 @@ nonisolated enum AppIconLook: String, CaseIterable, Identifiable, Hashable, Send
         #endif
     }
 
+    static var availableLooks: [AppIconLook] {
+        AppIconLook.allCases.filter { look in
+            look == .automatic || AppIconChoice.all.contains { supports($0, look: look) }
+        }
+    }
+
+    static func choices(for look: AppIconLook) -> [AppIconChoice] {
+        AppIconChoice.all.filter { supports($0, look: look) }
+    }
+
+    private static func supports(_ choice: AppIconChoice, look: AppIconLook) -> Bool {
+        #if targetEnvironment(macCatalyst)
+        return true
+        #else
+        guard let name = choice.alternateName(look) else { return true }
+        return ["CFBundleIcons", "CFBundleIcons~ipad"].contains { key in
+            guard let icons = Bundle.main.object(forInfoDictionaryKey: key) as? [String: Any],
+                  let alternates = icons["CFBundleAlternateIcons"] as? [String: Any] else { return false }
+            return alternates[name] != nil
+        }
+        #endif
+    }
+
     static var current: AppIconChoice { worn.choice }
 
     /// The icon worn now and its look.
-    static var worn: (choice: AppIconChoice, look: AppIconLook) { AppIconChoice.worn(named: wornName) }
+    static var worn: (choice: AppIconChoice, look: AppIconLook) {
+        let current = AppIconChoice.worn(named: wornName)
+        if supports(current.choice, look: current.look) { return current }
+        if supports(current.choice, look: .automatic) { return (current.choice, .automatic) }
+        return AppIconChoice.worn(named: nil)
+    }
 
     /// Settings' App Icon row: "Hermes", or "Hermes, Dark" when pinned.
     static var wornTitle: String {
@@ -155,7 +183,7 @@ nonisolated enum AppIconLook: String, CaseIterable, Identifiable, Hashable, Send
     /// Mac the Dock takes it at once, with no alert.
     static func use(_ choice: AppIconChoice, look: AppIconLook) async -> Error? {
         let name = choice.alternateName(look)
-        guard canChange, name != wornName else { return nil }
+        guard canChange, supports(choice, look: look), name != wornName else { return nil }
         #if targetEnvironment(macCatalyst)
         MacDockIcon.chosen = name
         MacDockIcon.apply()

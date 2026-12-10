@@ -391,7 +391,7 @@ struct ChatSections: View {
             if includeAppStartup {
                 if model.configStore != nil {
                     Toggle(isOn: Binding(get: { model.resumeLastSession }, set: { model.setResumeLastSession($0) })) {
-                        SettingsRowLabel(title: "Reopen Last Chat on Launch", systemImage: "arrow.counterclockwise", subtitle: notes ? ChatRowNotes.resumeLastChat : nil)
+                        SettingsRowLabel(title: String(localized: "Reopen Last Chat on Launch"), systemImage: "arrow.counterclockwise", subtitle: notes ? ChatRowNotes.resumeLastChat : nil)
                     }
                     .accessibilityIdentifier("settings.resume-last-chat")
                     .revealRow(ChatSettingsRows.resumeLastChat, revealed)
@@ -401,14 +401,14 @@ struct ChatSections: View {
                     model.inAppTips = on
                     InAppTips.isOn = on
                 })) {
-                    SettingsRowLabel(title: "In-App Tips", systemImage: "lightbulb")
+                    SettingsRowLabel(title: String(localized: "In-App Tips"), systemImage: "lightbulb")
                 }
                 .accessibilityIdentifier("settings.tips")
                 .revealRow(ChatSettingsRows.tips, revealed)
                 #if targetEnvironment(macCatalyst)
                 HStack(alignment: .firstTextBaseline, spacing: dp(12)) {
                     SettingsRowLabel(
-                        title: "Share Menu",
+                        title: String(localized: "Share Menu"),
                         systemImage: "square.and.arrow.up",
                         subtitle: "To send files, links and text to a bot from other apps' Share menus, switch on Hermes HQ in System Settings › General › Login Items & Extensions › Sharing."
                     )
@@ -463,7 +463,7 @@ struct ChatSections: View {
             if model.services.account != nil {
                 if DeviceWord.isMac {
                     HStack(spacing: dp(12)) {
-                        SettingsRowLabel(title: "Favorite & Recent Models", systemImage: "star")
+                        SettingsRowLabel(title: String(localized: "Favorite & Recent Models"), systemImage: "star")
                         Spacer(minLength: 16)
                         Button("Clear Model Favorites…") { actions.confirmClearModels() }
                             .hqMacPushButton()
