@@ -19,10 +19,10 @@ nonisolated enum ProactivityBeta {
 
     /// The main page's section headers, one question each (the Windows pane uses the same words).
     enum SectionTitle {
-        static let today = "Today"
-        static let when = "When It Checks In"
-        static let reach = "How It Reaches You"
-        static let watch = "What It Watches"
+        static let today = String(localized: "Today")
+        static let when = String(localized: "When It Checks In")
+        static let reach = String(localized: "How It Reaches You")
+        static let watch = String(localized: "What It Watches")
         static let all = [today, when, reach, watch]
     }
 
@@ -294,12 +294,12 @@ nonisolated enum ProactivityBeta {
                 return "Due \(ProactivityBeta.dayAndTime(dueAt, now: now, zone: zone, locale: locale))"
             }
             if let counterparty, !counterparty.isEmpty {
-                return kind == "waiting_on" ? "Waiting on \(counterparty)" : counterparty
+                return kind == "waiting_on" ? String(localized: "Waiting on \(counterparty)") : counterparty
             }
             switch kind.lowercased() {
-            case "waiting_on": return "Waiting on someone"
-            case "followup": return "Follow-up"
-            case "commitment": return owner == "bot" ? "Bot follow-up" : "Open promise"
+            case "waiting_on": return String(localized: "Waiting on someone")
+            case "followup": return String(localized: "Follow-up")
+            case "commitment": return owner == "bot" ? String(localized: "Bot follow-up") : String(localized: "Open promise")
             default: return detail
             }
         }
@@ -430,19 +430,19 @@ nonisolated enum ProactivityBeta {
     }
 
     static func headline(_ status: Status, now: Date = Date(), locale: Locale = .current) -> Headline {
-        if !status.enabled { return Headline(words: "Off · Nothing is read, noted or sent", tone: .off) }
-        if scheduleTrouble(status) { return Headline(words: "Check-in couldn’t be scheduled", tone: .warn) }
-        if status.checkingInNow { return Headline(words: "Checking in now…", tone: .busy) }
-        if status.isObserveOnly { return Headline(words: "On · Keeping track only", tone: .on) }
+        if !status.enabled { return Headline(words: String(localized: "Off · Nothing is read, noted or sent"), tone: .off) }
+        if scheduleTrouble(status) { return Headline(words: String(localized: "Check-in couldn’t be scheduled"), tone: .warn) }
+        if status.checkingInNow { return Headline(words: String(localized: "Checking in now…"), tone: .busy) }
+        if status.isObserveOnly { return Headline(words: String(localized: "On · Keeping track only"), tone: .on) }
         let next = nextCheckinSummary(status, now: now, locale: locale)
         if status.quietHoursActive {
-            let until = "Quiet until \(clockWords(status.quietEnd, locale: locale))"
+            let until = String(localized: "Quiet until \(clockWords(status.quietEnd, locale: locale))")
             return Headline(words: next.map { "\(until) · Next check-in \($0)" } ?? until, tone: .quiet)
         }
         if let next {
-            return Headline(words: "On · Next check-in \(next)", tone: .on)
+            return Headline(words: String(localized: "On · Next check-in \(next)"), tone: .on)
         }
-        return Headline(words: "On · No check-in scheduled", tone: .warn)
+        return Headline(words: String(localized: "On · No check-in scheduled"), tone: .warn)
     }
 
     /// Resolves the Hermes clock zone cleanly: prefers an IANA identifier ("America/Chicago"), else an explicit UTC
@@ -508,8 +508,8 @@ nonisolated enum ProactivityBeta {
         let comps = calendar.dateComponents([.hour, .minute], from: date)
         let time = clockWords(String(format: "%02d:%02d", comps.hour ?? 0, comps.minute ?? 0), locale: locale)
         switch days {
-        case ...0: return "today, \(time)"
-        case 1: return "tomorrow, \(time)"
+        case ...0: return String(localized: "today, \(time)")
+        case 1: return String(localized: "tomorrow, \(time)")
         default:
             let f = DateFormatter()
             f.locale = locale
@@ -552,30 +552,30 @@ nonisolated enum ProactivityBeta {
 
     /// The Open Proactivity row's value: "2 waiting · 3 open", or "Overview & settings" with nothing in hand.
     static func bridgeSummary(_ status: Status?) -> String {
-        guard let status else { return "Overview & settings" }
+        guard let status else { return String(localized: "Overview & settings") }
         var parts: [String] = []
-        if status.waiting > 0 { parts.append("\(status.waiting) waiting") }
-        if status.openLoops > 0 { parts.append("\(status.openLoops) open") }
-        return parts.isEmpty ? "Overview & settings" : parts.joined(separator: " · ")
+        if status.waiting > 0 { parts.append(String(localized: "\(status.waiting) waiting")) }
+        if status.openLoops > 0 { parts.append(String(localized: "\(status.openLoops) open")) }
+        return parts.isEmpty ? String(localized: "Overview & settings") : parts.joined(separator: " · ")
     }
 
     /// "3 open · 1 snoozed", "3 open", "1 snoozed", "None".
     static func openItemsWords(_ status: Status) -> String {
         var parts: [String] = []
-        if status.openLoops > 0 { parts.append("\(status.openLoops) open") }
+        if status.openLoops > 0 { parts.append(String(localized: "\(status.openLoops) open")) }
         if status.snoozedLoops > 0 { parts.append("\(status.snoozedLoops) snoozed") }
         return parts.isEmpty ? "None" : parts.joined(separator: " · ")
     }
 
     static func usageTodayLabel(_ status: Status) -> String {
-        status.inboxToChat ? "Messages Today" : "Suggestions Today"
+        status.inboxToChat ? String(localized: "Messages Today") : String(localized: "Suggestions Today")
     }
 
     static func messagesTodayWords(_ status: Status) -> String {
         if status.inboxToChat {
-            return "\(status.messagesUsed24h) of \(status.messagesLimit24h)"
+            return String(localized: "\(status.messagesUsed24h) of \(status.messagesLimit24h)")
         }
-        return "\(status.offersUsed24h) of \(status.offersLimit24h)"
+        return String(localized: "\(status.offersUsed24h) of \(status.offersLimit24h)")
     }
 
     static func messagesADayWords(_ count: Int) -> String {
@@ -586,22 +586,22 @@ nonisolated enum ProactivityBeta {
     /// Windows and the Proactivity plugin page.
     static func lastLookedWords(_ at: Date?, now: Date = Date(), locale: Locale = .current) -> String {
         _ = locale
-        guard let at else { return "Not yet" }
+        guard let at else { return String(localized: "Not yet") }
         let seconds = Int(now.timeIntervalSince(at))
-        if seconds < 60 { return "Just now" }
-        if seconds < 3600 { return "\(seconds / 60)m ago" }
-        if seconds < 86400 { return "\(seconds / 3600)h ago" }
+        if seconds < 60 { return String(localized: "Just now") }
+        if seconds < 3600 { return String(localized: "\(seconds / 60)m ago") }
+        if seconds < 86400 { return String(localized: "\(seconds / 3600)h ago") }
         let days = seconds / 86400
-        return days == 1 ? "Yesterday" : "\(days)d ago"
+        return days == 1 ? String(localized: "Yesterday") : String(localized: "\(days)d ago")
     }
 
-    static let dayChoices: [(value: String, title: String)] = [("daily", "Every day"), ("weekdays", "Weekdays")]
+    static let dayChoices: [(value: String, title: String)] = [("daily", String(localized: "Every day")), ("weekdays", String(localized: "Weekdays"))]
     static let lookChoices: [(value: Int, title: String)] = [
-        (0, "Off"), (2, "Every 2 hours"), (3, "Every 3 hours"), (4, "Every 4 hours"),
+        (0, String(localized: "Off")), (2, String(localized: "Every 2 hours")), (3, String(localized: "Every 3 hours")), (4, String(localized: "Every 4 hours")),
     ]
 
     static func daysWords(_ days: String) -> String {
-        dayChoices.first { $0.value == days }?.title ?? "Every day"
+        dayChoices.first { $0.value == days }?.title ?? String(localized: "Every day")
     }
 
     static func looksWords(_ hours: Int) -> String {
@@ -621,19 +621,19 @@ nonisolated enum ProactivityBeta {
 
         var title: String {
             switch self {
-            case .light: return "Light"
-            case .standard: return "Standard"
-            case .attentive: return "Attentive"
-            case .custom: return "Custom"
+            case .light: return String(localized: "Light")
+            case .standard: return String(localized: "Standard")
+            case .attentive: return String(localized: "Attentive")
+            case .custom: return String(localized: "Custom")
             }
         }
 
         var detail: String {
             switch self {
-            case .light: return "One check-in each morning."
-            case .standard: return "Morning check-in and quiet looks every 3 hours."
-            case .attentive: return "Morning and midday check-ins, looks every 2 hours."
-            case .custom: return "Using your custom check-in schedule."
+            case .light: return String(localized: "One check-in each morning.")
+            case .standard: return String(localized: "Morning check-in and quiet looks every 3 hours.")
+            case .attentive: return String(localized: "Morning and midday check-ins, looks every 2 hours.")
+            case .custom: return String(localized: "Using your custom check-in schedule.")
             }
         }
 
@@ -684,14 +684,14 @@ nonisolated enum ProactivityBeta {
     }
 
     static func morningSummary(_ status: Status, locale: Locale = .current) -> String {
-        guard status.morningCheckin else { return "Off" }
-        let cadence = status.checkinDays == "weekdays" ? "Weekdays" : "Daily"
+        guard status.morningCheckin else { return String(localized: "Off") }
+        let cadence = status.checkinDays == "weekdays" ? String(localized: "Weekdays") : String(localized: "Daily")
         return "\(clockWords(status.checkinTime, locale: locale)) · \(cadence)"
     }
 
     static func middaySummary(_ status: Status, locale: Locale = .current) -> String {
-        guard status.middayCheckin else { return "Off" }
-        return "\(clockWords(status.middayTime, locale: locale)) · Weekdays"
+        guard status.middayCheckin else { return String(localized: "Off") }
+        return "\(clockWords(status.middayTime, locale: locale)) · \(String(localized: "Weekdays"))"
     }
 
     static func quietHoursSummary(_ status: Status, locale: Locale = .current) -> String {
@@ -731,9 +731,9 @@ nonisolated enum ProactivityBeta {
 
     static func clockZoneNote(_ status: Status) -> String {
         if let tz = status.timezone, !tz.isEmpty {
-            return "Times use your gateway’s clock (\(tz))."
+            return String(localized: "Times use your gateway’s clock (\(tz)).")
         }
-        return "Times use your gateway’s clock."
+        return String(localized: "Times use your gateway’s clock.")
     }
 
     static func sourcesSummary(_ status: Status, isMainBot: Bool) -> String {
@@ -742,56 +742,56 @@ nonisolated enum ProactivityBeta {
         let active = (status.scanRecentChats ? 1 : 0)
             + (status.scoutToolsEnabled ? 1 : 0)
             + (includeBots && status.watchAllBots ? 1 : 0)
-        if active == 0 { return "Off" }
-        if active == total { return "All on" }
-        return "\(active) of \(total) on"
+        if active == 0 { return String(localized: "Off") }
+        if active == total { return String(localized: "All on") }
+        return String(localized: "\(active) of \(total) on")
     }
 
     static func sourcesList(_ status: Status, isMainBot: Bool) -> String {
         var names: [String] = []
-        if status.scanRecentChats { names.append("Your chats") }
-        if status.scoutToolsEnabled { names.append("Connected apps") }
-        if isMainBot && status.hasWatchAllBots && status.watchAllBots { names.append("Other bots") }
-        return names.isEmpty ? "Not reading any sources" : names.joined(separator: ", ")
+        if status.scanRecentChats { names.append(String(localized: "Your chats")) }
+        if status.scoutToolsEnabled { names.append(String(localized: "Connected apps")) }
+        if isMainBot && status.hasWatchAllBots && status.watchAllBots { names.append(String(localized: "Other bots")) }
+        return names.isEmpty ? String(localized: "Not reading any sources") : names.joined(separator: ", ")
     }
 
     static func placeChoices(botName: String) -> [Choice] {
         [
-            Choice(value: "chat", title: "In \(botName)’s Chat", detail: "Messages you right in chat when something needs you."),
-            Choice(value: "ideas", title: "Tasks › Ideas", detail: "Saves cards in Tasks › Ideas to review on your own time."),
-            Choice(value: "page", title: "Dashboard Only", detail: "Nothing is sent. Check the Proactivity dashboard whenever you like."),
+            Choice(value: "chat", title: String(localized: "In \(botName)’s Chat"), detail: String(localized: "Messages you right in chat when something needs you.")),
+            Choice(value: "ideas", title: String(localized: "Tasks › Ideas"), detail: String(localized: "Saves cards in Tasks › Ideas to review on your own time.")),
+            Choice(value: "page", title: String(localized: "Dashboard Only"), detail: String(localized: "Nothing is sent. Check the Proactivity dashboard whenever you like.")),
         ]
     }
 
     static func placeWords(_ place: String, botName: String? = nil) -> String {
         switch place.lowercased() {
-        case "ideas": return "Tasks › Ideas"
-        case "page": return "Dashboard Only"
+        case "ideas": return String(localized: "Tasks › Ideas")
+        case "page": return String(localized: "Dashboard Only")
         default:
-            if let botName, !botName.isEmpty { return "In \(botName)’s Chat" }
-            return "Bot Chat"
+            if let botName, !botName.isEmpty { return String(localized: "In \(botName)’s Chat") }
+            return String(localized: "Bot Chat")
         }
     }
 
     static let watchForStarters: [String] = [
-        "Replies I owe people",
-        "Anything with a date this week",
-        "Invoices and renewals",
+        String(localized: "Replies I owe people"),
+        String(localized: "Anything with a date this week"),
+        String(localized: "Invoices and renewals"),
     ]
 
     static let leaveAloneStarters: [String] = [
-        "Family plans",
-        "Passing ideas",
-        "Routine updates",
+        String(localized: "Family plans"),
+        String(localized: "Passing ideas"),
+        String(localized: "Routine updates"),
     ]
 
     static func guidanceSummary(_ status: Status) -> String {
         let hasFocus = !status.focusNote.isEmpty
         let hasSkip = !status.skipNote.isEmpty
-        if hasFocus && hasSkip { return "Both set" }
-        if hasFocus { return "Watch for" }
-        if hasSkip { return "Leave alone" }
-        return "Not set"
+        if hasFocus && hasSkip { return String(localized: "Both set") }
+        if hasFocus { return String(localized: "Watch for") }
+        if hasSkip { return String(localized: "Leave alone") }
+        return String(localized: "Not set")
     }
 
     static func guidanceSubtitle(_ status: Status, botName: String) -> String {
@@ -809,21 +809,21 @@ nonisolated enum ProactivityBeta {
     }
 
     static let modeChoices: [Choice] = [
-        Choice(value: "observe", title: "Keep Track Only", detail: "Notes what’s left open. No check-ins and no messages."),
-        Choice(value: "prep", title: "Check In & Speak Up", detail: "Posts check-ins and speaks up when something needs you."),
-        Choice(value: "full", title: "Speak Up, Urgent First", detail: "Same as above, and flags overdue items as time-sensitive."),
+        Choice(value: "observe", title: String(localized: "Keep Track Only"), detail: String(localized: "Notes what’s left open. No check-ins and no messages.")),
+        Choice(value: "prep", title: String(localized: "Check In & Speak Up"), detail: String(localized: "Posts check-ins and speaks up when something needs you.")),
+        Choice(value: "full", title: String(localized: "Speak Up, Urgent First"), detail: String(localized: "Same as above, and flags overdue items as time-sensitive.")),
     ]
 
     static func modeWords(_ mode: String) -> String {
-        modeChoices.first { $0.value == mode.lowercased() }?.title ?? "Check In & Speak Up"
+        modeChoices.first { $0.value == mode.lowercased() }?.title ?? String(localized: "Check In & Speak Up")
     }
 
     /// The mode in a word or two, for the main page's row value (the full title is on the How It Speaks Up page).
     static func modeShortWords(_ mode: String) -> String {
         switch mode.lowercased() {
-        case "observe": return "Track Only"
-        case "full": return "Urgent First"
-        default: return "Speak Up"
+        case "observe": return String(localized: "Track Only")
+        case "full": return String(localized: "Urgent First")
+        default: return String(localized: "Speak Up")
         }
     }
 
@@ -916,14 +916,14 @@ nonisolated enum ProactivityBetaAPI {
         return http.status == 404
     }
 
-    static func errorWords(_ error: Error, fallback: String = "Couldn’t reach Hermes.") -> String {
+    static func errorWords(_ error: Error, fallback: String = String(localized: "Couldn’t reach Hermes.")) -> String {
         if let http = error as? HTTPError {
             if let body = http.body, let data = body.data(using: .utf8), let parsed = try? JSONValue.parse(data),
                let detail = RosterText.trimmed(parsed["detail"]) ?? RosterText.trimmed(parsed["error"]) ?? RosterText.trimmed(parsed["message"]),
                !detail.isEmpty {
                 return detail
             }
-            if http.status == 409 { return "The chat is busy right now. Try again in a moment." }
+            if http.status == 409 { return String(localized: "The chat is busy right now. Try again in a moment.") }
             return "Hermes answered HTTP \(http.status)."
         }
         return (error as? LocalizedError)?.errorDescription ?? fallback

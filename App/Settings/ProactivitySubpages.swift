@@ -216,9 +216,9 @@ struct ProactivityMorningPage: View {
                         }
                     )) {
                         SettingsRowLabel(
-                            title: "Morning Check-In",
+                            title: String(localized: "Morning Check-In"),
                             systemImage: ProactivityBeta.symbol,
-                            subtitle: "One short summary in \(model.botName)’s chat each morning."
+                            subtitle: String(localized: "One short summary in \(model.botName)’s chat each morning.")
                         )
                     }
                     .accessibilityIdentifier("proactivity.morning-checkin")
@@ -239,7 +239,7 @@ struct ProactivityMorningPage: View {
                         }
 
                         ProactivityChoiceRow(
-                            label: "Days",
+                            label: String(localized: "Days"),
                             symbol: "calendar",
                             id: "proactivity.checkin-days",
                             selection: status.checkinDays,
@@ -258,9 +258,9 @@ struct ProactivityMorningPage: View {
                                 }
                             )) {
                                 SettingsRowLabel(
-                                    title: "Say So on a Quiet Morning",
+                                    title: String(localized: "Say So on a Quiet Morning"),
                                     systemImage: "checkmark.circle",
-                                    subtitle: "Send a one-line all-clear when nothing needs you."
+                                    subtitle: String(localized: "Send a one-line all-clear when nothing needs you.")
                                 )
                             }
                             .accessibilityIdentifier("proactivity.morning-all-clear")
@@ -313,9 +313,9 @@ struct ProactivityMiddayPage: View {
                         }
                     )) {
                         SettingsRowLabel(
-                            title: "Midday Check-In",
+                            title: String(localized: "Midday Check-In"),
                             systemImage: "sun.max",
-                            subtitle: "Optional weekday pulse. Stays silent if nothing new came in since morning."
+                            subtitle: String(localized: "Optional weekday pulse. Stays silent if nothing new came in since morning.")
                         )
                     }
                     .accessibilityIdentifier("proactivity.midday-checkin")
@@ -338,7 +338,7 @@ struct ProactivityMiddayPage: View {
                         LabeledContent {
                             Text("Weekdays").foregroundStyle(Color.hqLabel2)
                         } label: {
-                            SettingsRowLabel(title: "Days", systemImage: "calendar")
+                            SettingsRowLabel(title: String(localized: "Days"), systemImage: "calendar")
                         }
                     } header: {
                         HQSectionLabel { Text("Timing") }
@@ -381,7 +381,7 @@ struct ProactivityQuietHoursPage: View {
             if let status = model.status {
                 Section {
                     ProactivityChoiceRow(
-                        label: "Quiet From",
+                        label: String(localized: "Quiet From"),
                         symbol: "moon",
                         id: "proactivity.quiet-start",
                         selection: status.quietStart,
@@ -392,7 +392,7 @@ struct ProactivityQuietHoursPage: View {
                     }
 
                     ProactivityChoiceRow(
-                        label: "Quiet Until",
+                        label: String(localized: "Quiet Until"),
                         symbol: "sunrise",
                         id: "proactivity.quiet-end",
                         selection: status.quietEnd,
@@ -459,9 +459,9 @@ struct ProactivitySourcesPage: View {
                         }
                     )) {
                         SettingsRowLabel(
-                            title: "Your 1:1 Chats",
+                            title: String(localized: "Your 1:1 Chats"),
                             systemImage: "bubble.left.and.bubble.right",
-                            subtitle: "Private chats with \(model.botName). Never group chats, scheduled jobs, or helper agents."
+                            subtitle: String(localized: "Private chats with \(model.botName). Never group chats, scheduled jobs, or helper agents.")
                         )
                     }
                     .accessibilityIdentifier("proactivity.source-chats")
@@ -474,9 +474,9 @@ struct ProactivitySourcesPage: View {
                         }
                     )) {
                         SettingsRowLabel(
-                            title: "Connected Apps",
+                            title: String(localized: "Connected Apps"),
                             systemImage: "square.grid.2x2",
-                            subtitle: "Calendar, email, docs, and chat apps connected to \(model.botName). Enables Daytime Looks."
+                            subtitle: String(localized: "Calendar, email, docs, and chat apps connected to \(model.botName). Enables Daytime Looks.")
                         )
                     }
                     .accessibilityIdentifier("proactivity.source-apps")
@@ -490,9 +490,9 @@ struct ProactivitySourcesPage: View {
                             }
                         )) {
                             SettingsRowLabel(
-                                title: "Your Other Bots",
+                                title: String(localized: "Your Other Bots"),
                                 systemImage: "person.crop.rectangle.stack",
-                                subtitle: "Summarizes unanswered updates from your other bots so you hear everything in one place."
+                                subtitle: String(localized: "Summarizes unanswered updates from your other bots so you hear everything in one place.")
                             )
                         }
                         .accessibilityIdentifier("proactivity.source-bots")
@@ -561,9 +561,9 @@ struct ProactivityDeliveryPage: View {
                             }
                         )) {
                             SettingsRowLabel(
-                                title: "Look Into It First",
+                                title: String(localized: "Look Into It First"),
                                 systemImage: "doc.text.magnifyingglass",
-                                subtitle: "Before messaging about something urgent, does a quick read-only lookup first."
+                                subtitle: String(localized: "Before messaging about something urgent, does a quick read-only lookup first.")
                             )
                         }
                         .accessibilityIdentifier("proactivity.chat-lookup")
@@ -604,7 +604,7 @@ struct ProactivityGuidancePage: View {
                     .lineLimit(3...6)
                     .font(Font.hq(.body))
                     .foregroundStyle(Color.hqLabel)
-                    .accessibilityLabel("Watch for")
+                    .accessibilityLabel(String(localized: "Watch for"))
                     .accessibilityIdentifier("proactivity.focus-note")
                     .onChange(of: focusDraft) { _, next in
                         guard initialized else { return }
@@ -646,7 +646,7 @@ struct ProactivityGuidancePage: View {
                     .lineLimit(3...6)
                     .font(Font.hq(.body))
                     .foregroundStyle(Color.hqLabel)
-                    .accessibilityLabel("Leave alone")
+                    .accessibilityLabel(String(localized: "Leave alone"))
                     .accessibilityIdentifier("proactivity.skip-note")
                     .onChange(of: skipDraft) { _, next in
                         guard initialized else { return }
@@ -786,9 +786,9 @@ struct ProactivityBehaviorPage: View {
                             }
                         )) {
                             SettingsRowLabel(
-                                title: "Go One Step Further in Chats",
+                                title: String(localized: "Go One Step Further in Chats"),
                                 systemImage: "sparkles",
-                                subtitle: "Does the one obvious read-only check in your reply instead of only suggesting it."
+                                subtitle: String(localized: "Does the one obvious read-only check in your reply instead of only suggesting it.")
                             )
                         }
                         .accessibilityIdentifier("proactivity.in-turn")
