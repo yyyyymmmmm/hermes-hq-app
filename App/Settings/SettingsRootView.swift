@@ -194,7 +194,7 @@ final class SettingsRootModel {
     }
 
     func newChatKeyTitle(_ id: String) -> String {
-        if id == NewChatKeyBot.ask { return "Ask Every Time" }
+        if id == NewChatKeyBot.ask { return String(localized: "Ask Every Time") }
         return services.bots.first { $0.id == id }?.name ?? (id == "default" ? "Hermes" : id)
     }
 
@@ -207,7 +207,7 @@ final class SettingsRootModel {
     }
 
     func shortcutDefaultBotTitle(_ id: String) -> String {
-        if id.isEmpty { return "Ask Every Time" }
+        if id.isEmpty { return String(localized: "Ask Every Time") }
         return services.bots.first { $0.id == id }?.name ?? (id == "default" ? "Hermes" : id)
     }
     var gatewaySettings: (any GatewaySettingsServices)? { services as? GatewaySettingsServices }
