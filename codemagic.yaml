@@ -22,21 +22,41 @@ workflows:
           xcrun simctl list devices | grep "$SIM"
       - name: Build for testing (app, extensions, unit tests)
         script: |
-          set -o pipefail
-          xcodebuild -project HermesHQNative.xcodeproj -scheme HermesHQNative -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build-for-testing -quiet 2>&1 | grep -v '^note:' | tail -100
+          set +e
+          xcodebuild -project HermesHQNative.xcodeproj -scheme HermesHQNative -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build-for-testing -quiet > /tmp/xb.log 2>&1
+          RC=$?
+          grep -E 'error:' /tmp/xb.log | head -60
+          tail -20 /tmp/xb.log
+          exit $RC
       - name: Build for testing (UI tests)
         script: |
-          set -o pipefail
-          xcodebuild -project HermesHQNative.xcodeproj -scheme HermesHQNativeUI -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build-for-testing -quiet 2>&1 | grep -v '^note:' | tail -100
+          set +e
+          xcodebuild -project HermesHQNative.xcodeproj -scheme HermesHQNativeUI -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build-for-testing -quiet > /tmp/xb.log 2>&1
+          RC=$?
+          grep -E 'error:' /tmp/xb.log | head -60
+          tail -20 /tmp/xb.log
+          exit $RC
       - name: Unit tests
         script: |
-          set -o pipefail
-          xcodebuild -project HermesHQNative.xcodeproj -scheme HermesHQNative -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO -only-testing:HermesHQNativeTests test-without-building -quiet 2>&1 | grep -v '^note:' | tail -100
+          set +e
+          xcodebuild -project HermesHQNative.xcodeproj -scheme HermesHQNative -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO -only-testing:HermesHQNativeTests test-without-building -quiet > /tmp/xb.log 2>&1
+          RC=$?
+          grep -E 'error:' /tmp/xb.log | head -60
+          tail -20 /tmp/xb.log
+          exit $RC
       - name: Localization UI tests
         script: |
-          set -o pipefail
-          xcodebuild -project HermesHQNative.xcodeproj -scheme HermesHQNativeUI -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO -only-testing:HermesHQNativeUITests/SignedInLocalizationTests test-without-building -quiet 2>&1 | grep -v '^note:' | tail -100
+          set +e
+          xcodebuild -project HermesHQNative.xcodeproj -scheme HermesHQNativeUI -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO -only-testing:HermesHQNativeUITests/SignedInLocalizationTests test-without-building -quiet > /tmp/xb.log 2>&1
+          RC=$?
+          grep -E 'error:' /tmp/xb.log | head -60
+          tail -20 /tmp/xb.log
+          exit $RC
       - name: Mac Catalyst build
         script: |
-          set -o pipefail
-          xcodebuild -project HermesHQNative.xcodeproj -scheme HermesHQNative -destination 'platform=macOS,variant=Mac Catalyst' -derivedDataPath build/dd-mac CODE_SIGNING_ALLOWED=NO build -quiet 2>&1 | grep -v '^note:' | tail -100
+          set +e
+          xcodebuild -project HermesHQNative.xcodeproj -scheme HermesHQNative -destination 'platform=macOS,variant=Mac Catalyst' -derivedDataPath build/dd-mac CODE_SIGNING_ALLOWED=NO build -quiet > /tmp/xb.log 2>&1
+          RC=$?
+          grep -E 'error:' /tmp/xb.log | head -60
+          tail -20 /tmp/xb.log
+          exit $RC
