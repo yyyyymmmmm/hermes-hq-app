@@ -1,0 +1,42 @@
+workflows:
+  verify-zh-hans:
+    name: Verify zh-Hans localization (PR 1003)
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    environment:
+      xcode: 27.2
+    scripts:
+      - name: Generate project
+        script: |
+          brew install xcodegen || true
+          xcodegen generate
+      - name: Leak check against upstream main
+        script: |
+          git remote add upstream https://github.com/mrcharlesiv/hermes-hq-app.git || true
+          git fetch upstream main
+          python3 .github/scripts/leak_check.py upstream/main
+      - name: Pick simulator
+        script: |
+          SIM=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for r in sorted(d, reverse=True) if "iOS" in r for x in d[r] if x["name"].startswith("iPhone")))')
+          echo "SIM=$SIM" >> $CM_ENV
+          xcrun simctl list devices | grep "$SIM"
+      - name: Build for testing (app, extensions, unit tests)
+        script: |
+          set -o pipefail
+          xcodebuild -project HermesHQNative.xcodeproj -scheme HermesHQNative -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build-for-testing -quiet 2>&1 | grep -v '^note:' | tail -100
+      - name: Build for testing (UI tests)
+        script: |
+          set -o pipefail
+          xcodebuild -project HermesHQNative.xcodeproj -scheme HermesHQNativeUI -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build-for-testing -quiet 2>&1 | grep -v '^note:' | tail -100
+      - name: Unit tests
+        script: |
+          set -o pipefail
+          xcodebuild -project HermesHQNative.xcodeproj -scheme HermesHQNative -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO -only-testing:HermesHQNativeTests test-without-building -quiet 2>&1 | grep -v '^note:' | tail -100
+      - name: Localization UI tests
+        script: |
+          set -o pipefail
+          xcodebuild -project HermesHQNative.xcodeproj -scheme HermesHQNativeUI -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO -only-testing:HermesHQNativeUITests/SignedInLocalizationTests test-without-building -quiet 2>&1 | grep -v '^note:' | tail -100
+      - name: Mac Catalyst build
+        script: |
+          set -o pipefail
+          xcodebuild -project HermesHQNative.xcodeproj -scheme HermesHQNative -destination 'platform=macOS,variant=Mac Catalyst' -derivedDataPath build/dd-mac CODE_SIGNING_ALLOWED=NO build -quiet 2>&1 | grep -v '^note:' | tail -100
